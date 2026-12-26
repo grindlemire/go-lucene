@@ -50,11 +50,23 @@ type Expression struct {
 }
 
 // RangeBoundary represents the boundary conditions for a range operator
+//
+// Inclusive makes both ends inclusive. A range with one inclusive and one
+// exclusive end, like [1 TO 5} or {1 TO 5], leaves Inclusive false and sets
+// MinInclusive or MaxInclusive for the end that is inclusive.
 type RangeBoundary struct {
-	Min       any  `json:"min"`
-	Max       any  `json:"max"`
-	Inclusive bool `json:"inclusive"`
+	Min          any  `json:"min"`
+	Max          any  `json:"max"`
+	Inclusive    bool `json:"inclusive"`
+	MinInclusive bool `json:"min_inclusive,omitempty"`
+	MaxInclusive bool `json:"max_inclusive,omitempty"`
 }
+
+// LowerInclusive reports whether the lower bound is part of the range.
+func (b *RangeBoundary) LowerInclusive() bool { return b.Inclusive || b.MinInclusive }
+
+// UpperInclusive reports whether the upper bound is part of the range.
+func (b *RangeBoundary) UpperInclusive() bool { return b.Inclusive || b.MaxInclusive }
 
 func (e Expression) String() string {
 	if e.Op == Undefined {
@@ -708,7 +720,7 @@ func (e *Expression) UnmarshalJSON(data []byte) (err error) {
 		if err != nil {
 			return err
 		}
-		boundary := RangeBoundary{Inclusive: raw.Inclusive}
+		boundary := RangeBoundary{Inclusive: raw.Inclusive, MinInclusive: raw.MinInclusive, MaxInclusive: raw.MaxInclusive}
 		if boundary.Min, err = unmarshalBound(raw.Min); err != nil {
 			return err
 		}
@@ -864,6 +876,9 @@ type jsonBoundary struct {
 	Min       json.RawMessage `json:"min"`
 	Max       json.RawMessage `json:"max"`
 	Inclusive bool            `json:"inclusive"`
+
+	MinInclusive bool `json:"min_inclusive"`
+	MaxInclusive bool `json:"max_inclusive"`
 }
 
 // unmarshalBound decodes a range bound into a literal. A number reads as it

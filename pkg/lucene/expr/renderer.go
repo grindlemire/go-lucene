@@ -218,21 +218,27 @@ func renderRange(e *Expression, verbose bool) string {
 		if e.Left != nil {
 			field = fmt.Sprintf("%#v:", e.Left)
 		}
-		if boundary.Inclusive {
-			return fmt.Sprintf("%s[%#v TO %#v]", field, boundary.Min, boundary.Max)
-		}
-
-		return fmt.Sprintf("%s{%#v TO %#v}", field, boundary.Min, boundary.Max)
+		return fmt.Sprintf("%s%s%#v TO %#v%s", field, openBracket(boundary), boundary.Min, boundary.Max, closeBracket(boundary))
 	}
 
 	if e.Left != nil {
 		field = fmt.Sprintf("%s:", e.Left)
 	}
-	if boundary.Inclusive {
-		return fmt.Sprintf("%s[%s TO %s]", field, boundary.Min, boundary.Max)
-	}
+	return fmt.Sprintf("%s%s%s TO %s%s", field, openBracket(boundary), boundary.Min, boundary.Max, closeBracket(boundary))
+}
 
-	return fmt.Sprintf("%s{%s TO %s}", field, boundary.Min, boundary.Max)
+func openBracket(b *RangeBoundary) string {
+	if b.LowerInclusive() {
+		return "["
+	}
+	return "{"
+}
+
+func closeBracket(b *RangeBoundary) string {
+	if b.UpperInclusive() {
+		return "]"
+	}
+	return "}"
 }
 
 func renderList(e *Expression, verbose bool) string {

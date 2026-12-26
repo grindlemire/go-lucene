@@ -98,6 +98,7 @@ Output below is Postgres. See [SQLite](#sqlite) and [MySQL](#mysql) for where th
 | `-field:value` | `NOT("field" = 'value')` | Prohibited term |
 | `field:[min TO max]` | `"field" >= min AND "field" <= max` | Inclusive range |
 | `field:{min TO max}` | `"field" > min AND "field" < max` | Exclusive range |
+| `field:[min TO max}` | `"field" >= min AND "field" < max` | Each end is inclusive or exclusive by its own bracket, so `{min TO max]` is `> min AND <= max` |
 | `field:[min TO *]` | `"field" >= min` | Open upper bound |
 | `field:[* TO max]` | `"field" <= max` | Open lower bound |
 | `field:*` | `"field" SIMILAR TO '%'` | Match anything non-null |

@@ -1145,7 +1145,7 @@ func TestParseFieldGroupAppliesFieldToEachTerm(t *testing.T) {
 		"or_of_terms":   {`a:(x OR y)`, expr.IN("a", expr.LIST(expr.Lit("x"), expr.Lit("y")))},
 		"double_parens": {`a:((x OR y))`, expr.IN("a", expr.LIST(expr.Lit("x"), expr.Lit("y")))},
 		"plain_range":   {`a:[1 TO 5]`, expr.Rang("a", 1, 5, true)},
-		"mixed_range":   {`a:{1 TO 5]`, expr.Rang("a", 1, 5, false)},
+		"mixed_range":   {`a:{1 TO 5]`, mixedRange("a", 1, 5)},
 	}
 
 	for name, tc := range tcs {
@@ -1920,4 +1920,11 @@ func TestParseEscapedWildcardChars(t *testing.T) {
 			}
 		})
 	}
+}
+
+// mixedRange builds field:{min TO max], which includes max but not min.
+func mixedRange(field string, min, max any) *expr.Expression {
+	e := expr.Rang(field, min, max, false)
+	e.Right.(*expr.RangeBoundary).MaxInclusive = true
+	return e
 }

@@ -461,9 +461,14 @@ func rangeop(elems []any, nonTerminals []lex.Token, defaultField string) ([]any,
 	}
 
 	// we consumed three terminals, the [, TO, and ]
-	return []any{expr.Rang(
-		nil, start, end, (open.Typ == lex.TLSquare && closed.Typ == lex.TRSquare),
-	)}, drop(nonTerminals, 3), true
+	lower, upper := open.Typ == lex.TLSquare, closed.Typ == lex.TRSquare
+	rng := expr.Rang(nil, start, end, lower && upper)
+	if lower != upper {
+		// a mixed range like [1 TO 5} has one inclusive end
+		boundary := rng.Right.(*expr.RangeBoundary)
+		boundary.MinInclusive, boundary.MaxInclusive = lower, upper
+	}
+	return []any{rng}, drop(nonTerminals, 3), true
 }
 
 func drop[T any](stack []T, i int) []T {
@@ -543,7 +548,10 @@ func applyField(field, e *expr.Expression) *expr.Expression {
 			return e
 		}
 		f := *field
-		return expr.Rang(&f, boundary.Min, boundary.Max, boundary.Inclusive)
+		rng := expr.Rang(&f, boundary.Min, boundary.Max, boundary.Inclusive)
+		rb := rng.Right.(*expr.RangeBoundary)
+		rb.MinInclusive, rb.MaxInclusive = boundary.MinInclusive, boundary.MaxInclusive
+		return rng
 	case expr.And, expr.Or:
 		left, lok := e.Left.(*expr.Expression)
 		right, rok := e.Right.(*expr.Expression)
