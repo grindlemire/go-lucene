@@ -1115,7 +1115,7 @@ func (b Base) renderRange(left string, boundary *expr.RangeBoundary) (string, er
 	if err != nil {
 		return "", err
 	}
-	inclusive := boundary.Inclusive
+	lower, upper := boundary.MinInclusive(), boundary.MaxInclusive()
 
 	if minUnbounded && maxUnbounded {
 		return "1=1", nil
@@ -1126,7 +1126,7 @@ func (b Base) renderRange(left string, boundary *expr.RangeBoundary) (string, er
 		if err != nil {
 			return "", err
 		}
-		if inclusive {
+		if upper {
 			return fmt.Sprintf("%s <= %s", left, maxStr), nil
 		}
 		return fmt.Sprintf("%s < %s", left, maxStr), nil
@@ -1137,7 +1137,7 @@ func (b Base) renderRange(left string, boundary *expr.RangeBoundary) (string, er
 		if err != nil {
 			return "", err
 		}
-		if inclusive {
+		if lower {
 			return fmt.Sprintf("%s >= %s", left, minStr), nil
 		}
 		return fmt.Sprintf("%s > %s", left, minStr), nil
@@ -1152,17 +1152,10 @@ func (b Base) renderRange(left string, boundary *expr.RangeBoundary) (string, er
 		return "", err
 	}
 
-	if isNumericBound(minVal) || isNumericBound(maxVal) {
-		if inclusive {
-			return fmt.Sprintf("%s >= %s AND %s <= %s", left, minStr, left, maxStr), nil
-		}
-		return fmt.Sprintf("%s > %s AND %s < %s", left, minStr, left, maxStr), nil
-	}
-
-	if inclusive {
+	if lower && upper && !isNumericBound(minVal) && !isNumericBound(maxVal) {
 		return fmt.Sprintf("%s BETWEEN %s AND %s", left, minStr, maxStr), nil
 	}
-	return fmt.Sprintf("%s > %s AND %s < %s", left, minStr, left, maxStr), nil
+	return fmt.Sprintf("%s %s %s AND %s %s %s", left, lowerOp(lower), minStr, left, upperOp(upper), maxStr), nil
 }
 
 func (b Base) renderRangeParam(left string, boundary *expr.RangeBoundary) (string, []any, error) {
@@ -1174,7 +1167,7 @@ func (b Base) renderRangeParam(left string, boundary *expr.RangeBoundary) (strin
 	if err != nil {
 		return "", nil, err
 	}
-	inclusive := boundary.Inclusive
+	lower, upper := boundary.MinInclusive(), boundary.MaxInclusive()
 
 	if minUnbounded && maxUnbounded {
 		return "1=1", nil, nil
@@ -1194,30 +1187,39 @@ func (b Base) renderRangeParam(left string, boundary *expr.RangeBoundary) (strin
 	}
 
 	if minUnbounded {
-		if inclusive {
+		if upper {
 			return fmt.Sprintf("%s <= %s", left, maxSQL), params, nil
 		}
 		return fmt.Sprintf("%s < %s", left, maxSQL), params, nil
 	}
 
 	if maxUnbounded {
-		if inclusive {
+		if lower {
 			return fmt.Sprintf("%s >= %s", left, minSQL), params, nil
 		}
 		return fmt.Sprintf("%s > %s", left, minSQL), params, nil
 	}
 
-	if isNumericBound(minVal) || isNumericBound(maxVal) {
-		if inclusive {
-			return fmt.Sprintf("%s >= %s AND %s <= %s", left, minSQL, left, maxSQL), params, nil
-		}
-		return fmt.Sprintf("%s > %s AND %s < %s", left, minSQL, left, maxSQL), params, nil
-	}
-
-	if inclusive {
+	if lower && upper && !isNumericBound(minVal) && !isNumericBound(maxVal) {
 		return fmt.Sprintf("%s BETWEEN %s AND %s", left, minSQL, maxSQL), params, nil
 	}
-	return fmt.Sprintf("%s > %s AND %s < %s", left, minSQL, left, maxSQL), params, nil
+	return fmt.Sprintf("%s %s %s AND %s %s %s", left, lowerOp(lower), minSQL, left, upperOp(upper), maxSQL), params, nil
+}
+
+// lowerOp is the comparison that keeps a value above a lower bound.
+func lowerOp(inclusive bool) string {
+	if inclusive {
+		return ">="
+	}
+	return ">"
+}
+
+// upperOp is the comparison that keeps a value below an upper bound.
+func upperOp(inclusive bool) string {
+	if inclusive {
+		return "<="
+	}
+	return "<"
 }
 
 // rangeParam renders one range bound for the parameterized path. A column is
