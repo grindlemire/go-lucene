@@ -430,6 +430,13 @@ var renderedCases = []integrationCase{
 	// A field group applies its field to every term inside it.
 	{name: "field_group_must_not", lucene: `name:(*an* -banana)`, wantIDs: []int{4, 5}},
 	{name: "field_group_ranges", lucene: `price:([1 TO 2] OR [5 TO *])`, wantIDs: []int{1, 4, 5}},
+	// Each bracket sets its own end of the range.
+	{name: "range_min_inclusive", lucene: `price:[0.5 TO 5.0}`, wantIDs: []int{1, 2, 3, 5}},
+	{name: "range_max_inclusive", lucene: `price:{0.5 TO 5.0]`, wantIDs: []int{1, 3, 4, 5}},
+	{name: "range_open_min_max_inclusive", lucene: `price:{* TO 0.5]`, wantIDs: []int{2, 6, 7}},
+	{name: "range_open_max_min_inclusive", lucene: `price:[5 TO *}`, wantIDs: []int{4}},
+	{name: "string_range_min_inclusive", lucene: `name:[apple TO carrot}`, wantIDs: []int{1, 2}},
+	{name: "string_range_max_inclusive", lucene: `name:{apple TO carrot]`, wantIDs: []int{2, 3}},
 }
 
 var parameterizedCases = []integrationCase{
@@ -443,6 +450,13 @@ var parameterizedCases = []integrationCase{
 	// A field group applies its field to every term inside it.
 	{name: "field_group_must_not", lucene: `name:(*an* -banana)`, wantIDs: []int{4, 5}},
 	{name: "field_group_ranges", lucene: `price:([1 TO 2] OR [5 TO *])`, wantIDs: []int{1, 4, 5}},
+	// Each bracket sets its own end of the range.
+	{name: "range_min_inclusive", lucene: `price:[0.5 TO 5.0}`, wantIDs: []int{1, 2, 3, 5}},
+	{name: "range_max_inclusive", lucene: `price:{0.5 TO 5.0]`, wantIDs: []int{1, 3, 4, 5}},
+	{name: "range_open_min_max_inclusive", lucene: `price:{* TO 0.5]`, wantIDs: []int{2, 6, 7}},
+	{name: "range_open_max_min_inclusive", lucene: `price:[5 TO *}`, wantIDs: []int{4}},
+	{name: "string_range_min_inclusive", lucene: `name:[apple TO carrot}`, wantIDs: []int{1, 2}},
+	{name: "string_range_max_inclusive", lucene: `name:{apple TO carrot]`, wantIDs: []int{2, 3}},
 }
 
 func TestMySQLIntegrationRendered(t *testing.T) {

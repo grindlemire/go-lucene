@@ -19,6 +19,7 @@ func FuzzStringRoundTrip(f *testing.F) {
 		"+foo OR (NOT(B))",
 		"NOT(b:c)",
 		"z:[* TO 10]",
+		"a:[1 TO 5} OR a:{b TO d] OR a:([1 TO *} OR {* TO 5])",
 		"(+a:b -c:d) OR (z:[1 TO *] NOT(foo))",
 		`+bbq:"woo yay"`,
 		`(a:b)^10`,

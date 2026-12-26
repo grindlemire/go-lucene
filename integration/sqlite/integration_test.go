@@ -181,6 +181,13 @@ func TestSQLiteIntegrationRendered(t *testing.T) {
 		// A field group applies its field to every term inside it.
 		{"field_group_must_not", `name:(*an* -banana)`, []int{4, 5}},
 		{"field_group_ranges", `price:([1 TO 2] OR [5 TO *])`, []int{1, 4, 5}},
+		// Each bracket sets its own end of the range.
+		{"range_min_inclusive", `price:[0.5 TO 5.0}`, []int{1, 2, 3, 5}},
+		{"range_max_inclusive", `price:{0.5 TO 5.0]`, []int{1, 3, 4, 5}},
+		{"range_open_min_max_inclusive", `price:{* TO 0.5]`, []int{2}},
+		{"range_open_max_min_inclusive", `price:[5 TO *}`, []int{4}},
+		{"string_range_min_inclusive", `name:[apple TO carrot}`, []int{1, 2}},
+		{"string_range_max_inclusive", `name:{apple TO carrot]`, []int{2, 3}},
 	}
 
 	for _, tc := range cases {
@@ -217,6 +224,13 @@ func TestSQLiteIntegrationParameterized(t *testing.T) {
 		{"or_with_null", `status:(active OR null)`, []int{1, 2, 4, 5}},
 		{"field_group_must_not", `name:(*an* -banana)`, []int{4, 5}},
 		{"field_group_ranges", `price:([1 TO 2] OR [5 TO *])`, []int{1, 4, 5}},
+		// Each bracket sets its own end of the range.
+		{"range_min_inclusive", `price:[0.5 TO 5.0}`, []int{1, 2, 3, 5}},
+		{"range_max_inclusive", `price:{0.5 TO 5.0]`, []int{1, 3, 4, 5}},
+		{"range_open_min_max_inclusive", `price:{* TO 0.5]`, []int{2}},
+		{"range_open_max_min_inclusive", `price:[5 TO *}`, []int{4}},
+		{"string_range_min_inclusive", `name:[apple TO carrot}`, []int{1, 2}},
+		{"string_range_max_inclusive", `name:{apple TO carrot]`, []int{2, 3}},
 	}
 
 	for _, tc := range cases {
