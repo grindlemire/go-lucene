@@ -49,11 +49,37 @@ type Expression struct {
 	numberText    string
 }
 
-// RangeBoundary represents the boundary conditions for a range operator
+// RangeBoundary represents the boundary conditions for a range operator.
+//
+// Inclusive is true when both ends are inclusive. It is false for a range with
+// only one inclusive end, like [1 TO 5}, so code that reads a range should call
+// MinInclusive and MaxInclusive, which are right for every range. RangBounds
+// builds a range with one inclusive end.
+//
+// To change which ends of a range are inclusive, build a new one. Setting
+// Inclusive to true makes both ends inclusive, but setting it to false on a
+// range with one inclusive end leaves that end inclusive.
 type RangeBoundary struct {
-	Min       any  `json:"min"`
-	Max       any  `json:"max"`
-	Inclusive bool `json:"inclusive"`
+	Min       any
+	Max       any
+	Inclusive bool
+
+	// set only when one end is inclusive and the other is not
+	minInclusive bool
+	maxInclusive bool
+}
+
+// MinInclusive reports whether the range includes its lower bound.
+func (b RangeBoundary) MinInclusive() bool { return b.Inclusive || b.minInclusive }
+
+// MaxInclusive reports whether the range includes its upper bound.
+func (b RangeBoundary) MaxInclusive() bool { return b.Inclusive || b.maxInclusive }
+
+// setInclusive sets which ends are inclusive.
+func (b *RangeBoundary) setInclusive(min, max bool) {
+	b.Inclusive = min && max
+	b.minInclusive = min && !max
+	b.maxInclusive = max && !min
 }
 
 func (e Expression) String() string {
@@ -259,6 +285,14 @@ func OR(a, b any) *Expression {
 // Rang creates a new range expression
 func Rang(term any, min, max any, inclusive bool) *Expression {
 	return Expr(term, Range, min, max, inclusive)
+}
+
+// RangBounds creates a range expression that sets each end inclusive or
+// exclusive on its own. RangBounds("a", 1, 5, true, false) is a:[1 TO 5}.
+func RangBounds(term any, min, max any, minInclusive, maxInclusive bool) *Expression {
+	e := Rang(term, min, max, false)
+	e.Right.(*RangeBoundary).setInclusive(minInclusive, maxInclusive)
+	return e
 }
 
 // NOT wraps an expression in a Not
@@ -703,16 +737,8 @@ func (e *Expression) UnmarshalJSON(data []byte) (err error) {
 	}
 
 	if len(c.Right) > 0 && looksLikeRangeBoundary(c.Right) {
-		var raw jsonBoundary
-		err = json.Unmarshal(c.Right, &raw)
-		if err != nil {
-			return err
-		}
-		boundary := RangeBoundary{Inclusive: raw.Inclusive}
-		if boundary.Min, err = unmarshalBound(raw.Min); err != nil {
-			return err
-		}
-		if boundary.Max, err = unmarshalBound(raw.Max); err != nil {
+		var boundary RangeBoundary
+		if err = json.Unmarshal(c.Right, &boundary); err != nil {
 			return err
 		}
 		e.Right = &boundary
@@ -864,6 +890,50 @@ type jsonBoundary struct {
 	Min       json.RawMessage `json:"min"`
 	Max       json.RawMessage `json:"max"`
 	Inclusive bool            `json:"inclusive"`
+
+	// written only when one end is inclusive and the other is not
+	MinInclusive bool `json:"min_inclusive,omitempty"`
+	MaxInclusive bool `json:"max_inclusive,omitempty"`
+}
+
+// MarshalJSON is a custom JSON serialization for the RangeBoundary
+func (b RangeBoundary) MarshalJSON() ([]byte, error) {
+	min, err := json.Marshal(b.Min)
+	if err != nil {
+		return nil, err
+	}
+	max, err := json.Marshal(b.Max)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(jsonBoundary{
+		Min:          min,
+		Max:          max,
+		Inclusive:    b.Inclusive,
+		MinInclusive: b.minInclusive && !b.Inclusive,
+		MaxInclusive: b.maxInclusive && !b.Inclusive,
+	})
+}
+
+// UnmarshalJSON is a custom JSON deserialization for the RangeBoundary
+func (b *RangeBoundary) UnmarshalJSON(data []byte) (err error) {
+	if isJSONNull(data) {
+		return nil
+	}
+	var raw jsonBoundary
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	var out RangeBoundary
+	if out.Min, err = unmarshalBound(raw.Min); err != nil {
+		return err
+	}
+	if out.Max, err = unmarshalBound(raw.Max); err != nil {
+		return err
+	}
+	out.setInclusive(raw.Inclusive || raw.MinInclusive, raw.Inclusive || raw.MaxInclusive)
+	*b = out
+	return nil
 }
 
 // unmarshalBound decodes a range bound into a literal. A number reads as it

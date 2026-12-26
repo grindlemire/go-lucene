@@ -211,6 +211,14 @@ func renderRange(e *Expression, verbose bool) string {
 		return fmt.Sprintf("%s(%v, %v)", toString[e.Op], e.Left, e.Right)
 	}
 
+	open, closed := "{", "}"
+	if boundary.MinInclusive() {
+		open = "["
+	}
+	if boundary.MaxInclusive() {
+		closed = "]"
+	}
+
 	// The parser builds a range before it knows the field, so a parse error
 	// can print one without a field.
 	field := ""
@@ -218,21 +226,13 @@ func renderRange(e *Expression, verbose bool) string {
 		if e.Left != nil {
 			field = fmt.Sprintf("%#v:", e.Left)
 		}
-		if boundary.Inclusive {
-			return fmt.Sprintf("%s[%#v TO %#v]", field, boundary.Min, boundary.Max)
-		}
-
-		return fmt.Sprintf("%s{%#v TO %#v}", field, boundary.Min, boundary.Max)
+		return fmt.Sprintf("%s%s%#v TO %#v%s", field, open, boundary.Min, boundary.Max, closed)
 	}
 
 	if e.Left != nil {
 		field = fmt.Sprintf("%s:", e.Left)
 	}
-	if boundary.Inclusive {
-		return fmt.Sprintf("%s[%s TO %s]", field, boundary.Min, boundary.Max)
-	}
-
-	return fmt.Sprintf("%s{%s TO %s}", field, boundary.Min, boundary.Max)
+	return fmt.Sprintf("%s%s%s TO %s%s", field, open, boundary.Min, boundary.Max, closed)
 }
 
 func renderList(e *Expression, verbose bool) string {
