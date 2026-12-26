@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0](https://github.com/grindlemire/go-lucene/compare/v0.3.1...v0.4.0) (2026-12-26)
+
+
+### Upgrade notes
+
+* A custom driver that renders ranges itself should call `MinInclusive()` and `MaxInclusive()` on the `expr.RangeBoundary`. `Inclusive` is true only when both ends are inclusive, so a driver that reads only `Inclusive` still treats `[1 TO 5}` as exclusive at both ends.
+* `expr.RangeBoundary{min, max, true}`, with no field names, no longer compiles. Name the fields.
+
+### Features
+
+* build and inspect a range with one inclusive end, with `expr.RangBounds`, `MinInclusive()` and `MaxInclusive()` ([26e1f92](https://github.com/grindlemire/go-lucene/commit/26e1f92f90e2ec44ed21979fd7f8b51e93c43395))
+
+### Bug Fixes
+
+* read each bracket of a range on its own: `[1 TO 5}` now matches 1, and `{1 TO 5]` matches 5 ([208995d](https://github.com/grindlemire/go-lucene/commit/208995db98e8c33b956e6a81ff184f0d844a559e), [b5c0bbe](https://github.com/grindlemire/go-lucene/commit/b5c0bbefd8eb9e99112642f7663d9885a726d0c7))
+
 ## [0.3.1](https://github.com/grindlemire/go-lucene/compare/v0.3.0...v0.3.1) (2026-11-11)
 
 
