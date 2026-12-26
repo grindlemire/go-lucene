@@ -14,7 +14,7 @@
 
 ### Bug Fixes
 
-* include the right end of a range with mixed brackets: `[1 TO 5}` now matches 1, and `{1 TO 5]` matches 5 ([208995d](https://github.com/grindlemire/go-lucene/commit/208995db98e8c33b956e6a81ff184f0d844a559e), [b5c0bbe](https://github.com/grindlemire/go-lucene/commit/b5c0bbefd8eb9e99112642f7663d9885a726d0c7))
+* read each bracket of a range on its own: `[1 TO 5}` now matches 1, and `{1 TO 5]` matches 5 ([208995d](https://github.com/grindlemire/go-lucene/commit/208995db98e8c33b956e6a81ff184f0d844a559e), [b5c0bbe](https://github.com/grindlemire/go-lucene/commit/b5c0bbefd8eb9e99112642f7663d9885a726d0c7))
 
 ## [0.3.1](https://github.com/grindlemire/go-lucene/compare/v0.3.0...v0.3.1) (2026-11-11)
 
