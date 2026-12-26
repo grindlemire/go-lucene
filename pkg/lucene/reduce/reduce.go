@@ -461,8 +461,8 @@ func rangeop(elems []any, nonTerminals []lex.Token, defaultField string) ([]any,
 	}
 
 	// we consumed three terminals, the [, TO, and ]
-	return []any{expr.Rang(
-		nil, start, end, (open.Typ == lex.TLSquare && closed.Typ == lex.TRSquare),
+	return []any{expr.RangBounds(
+		nil, start, end, open.Typ == lex.TLSquare, closed.Typ == lex.TRSquare,
 	)}, drop(nonTerminals, 3), true
 }
 
@@ -543,7 +543,7 @@ func applyField(field, e *expr.Expression) *expr.Expression {
 			return e
 		}
 		f := *field
-		return expr.Rang(&f, boundary.Min, boundary.Max, boundary.Inclusive)
+		return expr.RangBounds(&f, boundary.Min, boundary.Max, boundary.MinInclusive(), boundary.MaxInclusive())
 	case expr.And, expr.Or:
 		left, lok := e.Left.(*expr.Expression)
 		right, rok := e.Right.(*expr.Expression)

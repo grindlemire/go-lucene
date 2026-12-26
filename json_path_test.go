@@ -140,6 +140,22 @@ func TestJSONPathEndToEnd(t *testing.T) {
 			pgParams:  []any{"1", "m"},
 			sqlParams: []any{"1", "m"},
 		},
+		"range_mixed_bounds_min_inclusive": {
+			input:     `labels.x:[1 TO m}`,
+			postgres:  `"labels"->>'x' >= '1' AND "labels"->>'x' < 'm'`,
+			mysql:     "CASE WHEN JSON_TYPE(JSON_EXTRACT(`labels`, '$.x')) <> 'NULL' THEN JSON_UNQUOTE(JSON_EXTRACT(`labels`, '$.x')) END >= '1' AND CASE WHEN JSON_TYPE(JSON_EXTRACT(`labels`, '$.x')) <> 'NULL' THEN JSON_UNQUOTE(JSON_EXTRACT(`labels`, '$.x')) END < 'm'",
+			sqlite:    `CASE json_type("labels", '$.x') WHEN 'true' THEN 'true' WHEN 'false' THEN 'false' ELSE CAST(json_extract("labels", '$.x') AS TEXT) END >= '1' AND CASE json_type("labels", '$.x') WHEN 'true' THEN 'true' WHEN 'false' THEN 'false' ELSE CAST(json_extract("labels", '$.x') AS TEXT) END < 'm'`,
+			pgParams:  []any{"1", "m"},
+			sqlParams: []any{"1", "m"},
+		},
+		"range_min_inclusive": {
+			input:     `labels.count:[1 TO 5}`,
+			postgres:  `CASE WHEN json_typeof(("labels"->'count')::json) = 'number' AND length("labels"->>'count') <= 1000 AND "labels"->>'count' ~ '^-?[0-9]+([.][0-9]+)?([eE][+-]?[0-9]{1,4})?$' THEN ("labels"->>'count')::numeric >= 1 AND ("labels"->>'count')::numeric < 5 WHEN "labels"->>'count' IS NOT NULL THEN FALSE END`,
+			mysql:     "CASE WHEN JSON_TYPE(JSON_EXTRACT(`labels`, '$.count')) IN ('INTEGER', 'UNSIGNED INTEGER', 'DOUBLE', 'DECIMAL') THEN JSON_EXTRACT(`labels`, '$.count') >= 1 AND JSON_EXTRACT(`labels`, '$.count') < 5 WHEN CASE WHEN JSON_TYPE(JSON_EXTRACT(`labels`, '$.count')) <> 'NULL' THEN JSON_UNQUOTE(JSON_EXTRACT(`labels`, '$.count')) END IS NOT NULL THEN FALSE END",
+			sqlite:    `CASE WHEN json_type("labels", '$.count') IN ('integer', 'real') THEN json_extract("labels", '$.count') >= 1 AND json_extract("labels", '$.count') < 5 WHEN CASE json_type("labels", '$.count') WHEN 'true' THEN 'true' WHEN 'false' THEN 'false' ELSE CAST(json_extract("labels", '$.count') AS TEXT) END IS NOT NULL THEN FALSE END`,
+			pgParams:  []any{1, 5},
+			sqlParams: []any{1, 5},
+		},
 		"in_list_mixed": {
 			input:     `labels.x:(1 OR abc)`,
 			postgres:  `"labels"->>'x' IN ('1', 'abc')`,

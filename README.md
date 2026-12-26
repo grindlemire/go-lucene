@@ -98,6 +98,7 @@ Output below is Postgres. See [SQLite](#sqlite) and [MySQL](#mysql) for where th
 | `-field:value` | `NOT("field" = 'value')` | Prohibited term |
 | `field:[min TO max]` | `"field" >= min AND "field" <= max` | Inclusive range |
 | `field:{min TO max}` | `"field" > min AND "field" < max` | Exclusive range |
+| `field:[min TO max}` | `"field" >= min AND "field" < max` | Each bracket sets its own end, so `{min TO max]` is `> min AND <= max` |
 | `field:[min TO *]` | `"field" >= min` | Open upper bound |
 | `field:[* TO max]` | `"field" <= max` | Open lower bound |
 | `field:*` | `"field" SIMILAR TO '%'` | Match anything non-null |
@@ -449,6 +450,8 @@ The three built-in drivers are the best reference implementations: [`pkg/driver/
 A driver that leaves `driver.Base.Dialect` unset inherits Postgres-flavored rendering: `SIMILAR TO` for wildcards, `~` for regex, and `true`/`false` for bool literals. Set a `Dialect` on the embedded `Base` whenever your target database diverges from that.
 
 To render [JSON fields](#json-fields), a dialect also implements `driver.JSONPathDialect`. A dialect without it returns an error for a JSON path and renders everything else as before. `RenderJSONPath` must return all four SQL fragments (`Text`, `Value`, `IsNumber` and `Number`); an empty one is an error.
+
+A driver that renders ranges itself should ask the `*expr.RangeBoundary` for each end with `MinInclusive()` and `MaxInclusive()`. The `Inclusive` field is true only when both ends are inclusive, so on its own it reads `[1 TO 5}` as exclusive at both ends. `expr.RangBounds("field", 1, 5, true, false)` builds `field:[1 TO 5}` in code.
 
 ### Migrating from pre-Dialect drivers
 
